@@ -87,10 +87,14 @@ class MotionGate:
         if aisles:
             mask = np.zeros((sh, sw), dtype=np.uint8)
             for z in aisles:
-                rect = z.to_pixel_rect(sw, sh)
-                if rect is not None:
-                    x, y, rw, rh = rect
-                    mask[y:y + rh, x:x + rw] = 1
+                poly = z.to_pixel_polygon(sw, sh) if hasattr(z, "to_pixel_polygon") else None
+                if poly is not None:
+                    cv2.fillPoly(mask, [poly], 1)
+                else:
+                    rect = z.to_pixel_rect(sw, sh)
+                    if rect is not None:
+                        x, y, rw, rh = rect
+                        mask[y:y + rh, x:x + rw] = 1
             area = int(mask.sum())
             if area > 0:
                 changed = int(np.count_nonzero((diff > self.diff_thresh) & (mask > 0)))

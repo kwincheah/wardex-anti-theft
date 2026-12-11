@@ -12,7 +12,7 @@ import numpy as np
 
 from .device_utils import resolve_onnx_providers
 
-logger = logging.getLogger("storeguard.models")
+logger = logging.getLogger("wardex.models")
 
 _COCO_BAG_DEFAULTS: Dict[int, str] = {
     24: "backpack",

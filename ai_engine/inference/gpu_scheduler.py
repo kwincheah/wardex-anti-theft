@@ -1,4 +1,4 @@
-"""StoreGuard AI engine orchestrator powered natively by Apex Vision SDK flows."""
+"""Wardex AI engine orchestrator powered natively by Apex Vision SDK flows."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -59,7 +59,7 @@ def compute_aisle_crop(zones: List[ZoneConfig], w_img: int, h_img: int) -> Optio
 
 
 class EngineOrchestrator(ApexRuntimeEngine):
-    """StoreGuard multi-camera orchestrator executing every camera via Apex Vision `<ApexFlow>` pipelines."""
+    """Wardex multi-camera orchestrator executing every camera via Apex Vision `<ApexFlow>` pipelines."""
 
     def __init__(
         self,
@@ -68,5 +68,6 @@ class EngineOrchestrator(ApexRuntimeEngine):
         broadcaster: EventBroadcaster,
         *,
         solution_path: Optional[str | Path] = None,
+        data_dir: Optional[str | Path] = None,
     ):
-        super().__init__(cfg, base_dir, broadcaster, solution_path=solution_path)
+        super().__init__(cfg, base_dir, broadcaster, solution_path=solution_path, data_dir=data_dir)

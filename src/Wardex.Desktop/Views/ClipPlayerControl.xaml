@@ -1,0 +1,67 @@
+<UserControl x:Class="Wardex.Desktop.Views.ClipPlayerControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             Background="{DynamicResource MediaBgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <vlc:VideoView x:Name="VideoSurface" Grid.Row="0"/>
+
+        <!-- Transport Bar below VideoView (avoids WPF/WinForms airspace overlap) -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource PanelBgBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="PlayPauseBtn"
+                        Grid.Column="0"
+                        Content="Pause"
+                        Style="{StaticResource BaseButtonStyle}"
+                        MinHeight="26"
+                        Padding="10,2"
+                        Margin="0,0,6,0"
+                        Click="PlayPauseBtn_Click"/>
+
+                <Button x:Name="ReplayBtn"
+                        Grid.Column="1"
+                        Content="Replay"
+                        Style="{StaticResource BaseButtonStyle}"
+                        MinHeight="26"
+                        Padding="10,2"
+                        Margin="0,0,10,0"
+                        Click="ReplayBtn_Click"/>
+
+                <Slider x:Name="SeekSlider"
+                        Grid.Column="2"
+                        Minimum="0"
+                        Maximum="1000"
+                        Value="0"
+                        IsMoveToPointEnabled="True"
+                        VerticalAlignment="Center"
+                        Margin="0,0,10,0"
+                        PreviewMouseDown="SeekSlider_PreviewMouseDown"
+                        PreviewMouseUp="SeekSlider_PreviewMouseUp"
+                        ValueChanged="SeekSlider_ValueChanged"/>
+
+                <TextBlock x:Name="TimeText"
+                           Grid.Column="3"
+                           Text="00:00 / 00:00"
+                           Style="{StaticResource NumericMutedTextStyle}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,6 +1,7 @@
 # Build & IDE outputs
 bin/
 obj/
+dist/
 .vs/
 TestResults/
 *.user
@@ -12,9 +13,10 @@ __pycache__/
 .venv/
 venv/
 
-# Runtime state, live API keys & evidence
+# Runtime state, training recordings, live API keys & evidence
 runtime_data/*
 !runtime_data/cameras.example.json
+training_data/
 *.db
 *.db-wal
 *.db-shm

@@ -4,12 +4,13 @@ from __future__ import annotations
 import base64
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
 import threading
 import time
-from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -28,6 +29,30 @@ _PROVIDER_DEFAULTS: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     "lmstudio": ("http://127.0.0.1:1234/v1", ()),
     "custom": ("", ("VLM_API_KEY", "OPENAI_API_KEY")),
 }
+
+
+_GMT8 = timezone(timedelta(hours=8))
+
+
+def _in_quiet_hours_gmt8(spec: str, now_dt: Optional[datetime] = None) -> bool:
+    s = str(spec or "").strip()
+    if not s or "-" not in s:
+        return False
+    m = re.match(r"^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$", s)
+    if not m:
+        return False
+    sh, sm, eh, em = (int(m.group(i)) for i in range(1, 5))
+    if not (0 <= sh <= 23 and 0 <= sm <= 59 and 0 <= eh <= 23 and 0 <= em <= 59):
+        return False
+    start_m = sh * 60 + sm
+    end_m = eh * 60 + em
+    if start_m == end_m:
+        return False
+    dt = now_dt.astimezone(_GMT8) if now_dt is not None else datetime.now(_GMT8)
+    cur_m = dt.hour * 60 + dt.minute
+    if start_m < end_m:
+        return start_m <= cur_m < end_m
+    return cur_m >= start_m or cur_m < end_m
 
 
 def parse_json_response(text: str) -> Dict[str, Any]:
@@ -347,6 +372,7 @@ def call_cloud_vlm(
     sequence_frames: Optional[List[bytes]] = None,
     ring_frames: Optional[List[Tuple[float, bytes]]] = None,
     has_reference_sheet: bool = False,
+    video_crop_norm: Optional[Sequence[float]] = None,
 ) -> Dict[str, Any]:
     """Execute HTTP completion (or dry_run simulation) and return parsed verdict dict."""
     prov, base_url, api_key = resolve_vlm_endpoint(cfg)
@@ -355,6 +381,8 @@ def call_cloud_vlm(
         cat = "high_risk_concealment_attempt" if conf >= 0.5 else "regular_browsing"
         return {
             "person_detected": True,
+            "object_seen_in_hand": "packaged retail product" if conf >= 0.5 else "none",
+            "hand_target_area": "personal_bag" if conf >= 0.5 else "shelf",
             "item_removed_from_shelf": "yes" if conf >= 0.5 else "no",
             "visible_destination": "personal_bag_or_clothing" if conf >= 0.5 else "returned_to_shelf",
             "likely_personal_object": False,
@@ -381,7 +409,7 @@ def call_cloud_vlm(
     if prov == "gemini" and bool(getattr(cfg, "use_native_video", True)) and ring_frames:
         native_url = _resolve_gemini_native_url(base_url, cfg.model_name)
         if native_url:
-            mp4_bytes = encode_ring_clip_mp4_bytes(ring_frames, default_fps=8.0, max_dim=640)
+            mp4_bytes = encode_ring_clip_mp4_bytes(ring_frames, default_fps=8.0, max_dim=640, crop_norm=None)
             if mp4_bytes:
                 ref_sheet = sequence_frames[0] if (has_reference_sheet and sequence_frames) else None
                 return _call_gemini_native_video(
@@ -504,8 +532,11 @@ class VlmWorker:
         self._cv = threading.Condition()
         self._stop = False
         self._next_dispatch_ts = 0.0
-        self._executor = ThreadPoolExecutor(max_workers=self._max_concurrent, thread_name_prefix="storeguard-vlm-http")
-        self._thread = threading.Thread(target=self._run, name="storeguard-vlm", daemon=True)
+        self._daily_date: str = ""
+        self._daily_count: int = 0
+        self._cam_low_prio_ts: Dict[str, Deque[float]] = {}
+        self._executor = ThreadPoolExecutor(max_workers=self._max_concurrent, thread_name_prefix="wardex-vlm-http")
+        self._thread = threading.Thread(target=self._run, name="wardex-vlm", daemon=True)
         self._thread.start()
 
     def _notify(self) -> None:
@@ -546,6 +577,36 @@ class VlmWorker:
             self._thread.join(timeout=timeout_sec)
         self._executor.shutdown(wait=False)
 
+    def _should_drop_for_budget(self, cfg: Any, candidate: Dict[str, Any], prov: str) -> Optional[str]:
+        if str(prov or "").strip().lower() == "dry_run":
+            return None
+        qh = str(getattr(cfg, "quiet_hours_gmt8", "") or "").strip()
+        if qh and _in_quiet_hours_gmt8(qh):
+            return "quiet_hours_gmt8"
+        today_str = datetime.now(_GMT8).strftime("%Y-%m-%d")
+        if today_str != self._daily_date:
+            self._daily_date = today_str
+            self._daily_count = 0
+        budget = int(getattr(cfg, "daily_vlm_budget", 0) or 0)
+        high_prio = bool(candidate.get("high_priority") or candidate.get("_decision_gate_passed"))
+        if budget > 0:
+            if self._daily_count >= budget:
+                return "daily_vlm_budget_exhausted"
+            if not high_prio and self._daily_count >= int(budget * 0.80):
+                return "daily_vlm_budget_reserve"
+        low_cap = int(getattr(cfg, "max_low_priority_per_cam_per_hour", 0) or 0)
+        if not high_prio and low_cap > 0:
+            cam_key = str(candidate.get("camera_id") or "")
+            dq = self._cam_low_prio_ts.setdefault(cam_key, deque())
+            now_m = time.monotonic()
+            while dq and (now_m - dq[0]) > 3600.0:
+                dq.popleft()
+            if len(dq) >= low_cap:
+                return "cam_hourly_low_priority_cap"
+            dq.append(now_m)
+        self._daily_count += 1
+        return None
+
     def _run(self) -> None:
         while True:
             completed: Optional[Tuple[Future, Dict[str, Any], np.ndarray, List[Tuple[float, bytes]], float]] = None
@@ -559,9 +620,13 @@ class VlmWorker:
                         if now_mono < self._next_dispatch_ts:
                             break
                         candidate, grid_bgr, ring_frames = self._queue.popleft()
+                        prov_cur, base_cur, _ = resolve_vlm_endpoint(cfg)
+                        drop_reason = self._should_drop_for_budget(cfg, candidate, prov_cur)
+                        if drop_reason:
+                            candidate["_budget_dropped"] = drop_reason
+                            continue
                         if min_interval > 0.0:
                             self._next_dispatch_ts = now_mono + min_interval
-                        prov_cur, base_cur, _ = resolve_vlm_endpoint(cfg)
                         seq_frames = candidate.get("sequence_frames")
                         will_use_native = (
                             prov_cur == "gemini"
@@ -586,7 +651,7 @@ class VlmWorker:
                         }
                         if will_use_native:
                             call_kwargs["ring_frames"] = ring_frames
-                        if candidate.get("has_reference_sheet"):
+                        elif candidate.get("has_reference_sheet"):
                             call_kwargs["has_reference_sheet"] = True
                         fut = self._executor.submit(call_cloud_vlm, **call_kwargs)
                         fut.add_done_callback(lambda _: self._notify())
@@ -624,7 +689,7 @@ class VlmWorker:
                 self._on_verdict(candidate, verdict, grid_bgr, ring_frames)
             except VlmRateLimitError as rl:
                 with self._cv:
-                    cool = 60.0 if rl.is_daily_quota else max(15.0, min(60.0, float(rl.retry_after_sec or 15.0)))
+                    cool = 900.0 if rl.is_daily_quota else max(15.0, min(60.0, float(rl.retry_after_sec or 15.0)))
                     self._next_dispatch_ts = max(self._next_dispatch_ts, time.monotonic() + cool)
                     self._cv.notify_all()
                 try:

@@ -113,9 +113,10 @@ def test_fastapi_routes_hot_reload_and_real_mp4_e2e(tmp_path):
         client.put("/cameras/cam_01/zones", json={"zones": []})
 
         import cv2
-        orch = app.state.storeguard["orch"]
+        orch = app.state.wardex["orch"]
         orch.pause_worker("cam_01")
         orch.reset_camera_state("cam_01")
+        orch.set_procedure_param("cam_01", "node_behavior", "strict_path_b", False)
         cap = cv2.VideoCapture(str(TEST_MP4))
         assert cap.isOpened()
         fps = float(cap.get(cv2.CAP_PROP_FPS) or 24.0)
@@ -209,7 +210,7 @@ def test_local_clip_detects_once_and_rerun_endpoint_resets_pass(tmp_path):
 
     app = create_app(config_path=cfg_path, base_dir=ROOT, config_override=cfg)
     with TestClient(app) as client:
-        orch = app.state.storeguard["orch"]
+        orch = app.state.wardex["orch"]
         worker = orch._workers["cam_01"]
         assert worker.is_local_file is True
 
@@ -335,7 +336,7 @@ def test_snapshot_sd_downscale_scales_overlays_and_uses_seq_cache(tmp_path):
     save_config_atomic(cfg_path, cfg)
     app = create_app(config_path=cfg_path, base_dir=ROOT, config_override=cfg)
     with TestClient(app) as client:
-        orch = app.state.storeguard["orch"]
+        orch = app.state.wardex["orch"]
         w = orch._workers["cam_hd"]
         with w._lock:
             w._latest_frame = hd_frame

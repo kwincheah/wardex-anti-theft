@@ -1,6 +1,6 @@
-# StoreGuard — Multi-Stream CCTV Retail Theft Detection System
+# Wardex — Multi-Stream CCTV Retail Theft Detection System
 
-StoreGuard pairs a **headless Python multi-stream AI engine** (`ai_engine/`, powered natively by the **Apex Vision SDK Runtime** `ApexRuntimeEngine`) with a **C# .NET 8 WPF counter & owner desktop application** (`StoreGuard.Desktop`).
+Wardex pairs a **headless Python multi-stream AI engine** (`ai_engine/`, powered natively by the **Apex Vision SDK Runtime** `ApexRuntimeEngine`) with a **C# .NET 8 WPF counter & owner desktop application** (`Wardex.Desktop`).
 
 Each camera stream executes as an independent `<ApexFlow>` procedure (`Image Source → ROI Zone Manager → Motion Gate → YOLO Pose → Context Object Detector → BoT-SORT Tracker → Behavior Gate → Async Cloud/Local VLM`) with cross-camera dynamic ONNX micro-batching and 10-second MP4 evidence clip recording.
 
@@ -21,7 +21,7 @@ Each camera stream executes as an independent `<ApexFlow>` procedure (`Image Sou
 
 ## Key Features
 
-- **Apex Vision SDK Core Runtime:** Every camera executes through `apex_vision.sdk.ApexRuntimeEngine` (`runtime_data/storeguard.apex`), using shared ONNX Runtime sessions (`models/yolo11n-pose.onnx` + `models/yolo11n.onnx`) and dynamic micro-batching across streams.
+- **Apex Vision SDK Core Runtime:** Every camera executes through `apex_vision.sdk.ApexRuntimeEngine` (`runtime_data/wardex.apex`), using shared ONNX Runtime sessions (`models/yolo11n-pose.onnx` + `models/yolo11n.onnx`) and dynamic micro-batching across streams.
 - **Per-Layer Live Grid Overlays & TrueType Badges:** Toggle individual overlay layers live in the WPF Live Grid (**Shelf**, **Aisle**, **Pose** 17-keypoint skeleton, **BoT-SORT** track ID/phase/trails, **Bags** context objects, and **Motion** ROI) rendered with cached anti-aliased `Segoe UI Semibold` pill badges.
 - **Dual-Trigger Behavioral State Machine & VLM Verification:** Tracks shelf reach, concealment/tuck, and cross-camera pickup events before dispatching a 2×3 visual sequence grid or native MP4 clip to the configured VLM (`Gemini`, `OpenAI`, `OpenRouter`, `Ollama`, or `LM Studio`).
 - **Counter Dashboard & Owner Administration:**
@@ -33,12 +33,12 @@ Each camera stream executes as an independent `<ApexFlow>` procedure (`Image Sou
 
 ## Repository Layout & Prerequisites
 
-StoreGuard automatically resolves the `apex_vision` SDK from a sibling **`ApexVision`** folder (or via the `APEX_VISION_PATH` environment variable):
+Wardex automatically resolves the `apex_vision` SDK from a sibling **`ApexVision`** folder (or via the `APEX_VISION_PATH` environment variable):
 
 ```text
 <ParentFolder>/
   ├── ApexVision/     # Apex Industrial Vision Studio & SDK (apex_vision/, plugins/theft_recognition_plugin/)
-  └── StoreGuard/     # StoreGuard WPF Desktop App + FastAPI AI Engine wrapper
+  └── Wardex/     # Wardex WPF Desktop App + FastAPI AI Engine wrapper
 ```
 
 ### Requirements
@@ -52,7 +52,7 @@ StoreGuard automatically resolves the `apex_vision` SDK from a sibling **`ApexVi
 
 ### 1. Python Dependencies
 ```powershell
-cd StoreGuard
+cd Wardex
 pip install -r requirements.txt
 
 # On NVIDIA CUDA machines, replace CPU onnxruntime with onnxruntime-gpu:
@@ -74,10 +74,10 @@ Copy-Item runtime_data\cameras.example.json runtime_data\cameras.json
 ### 3. Build & Launch
 ```powershell
 # Build Release binaries
-dotnet build StoreGuard.sln -c Release
+dotnet build Wardex.sln -c Release
 
-# Launch StoreGuard (starts both the desktop app and the headless AI engine on 127.0.0.1:8700)
-.\Launch_StoreGuard.bat
+# Launch Wardex (starts both the desktop app and the headless AI engine on 127.0.0.1:8700)
+.\Launch_Wardex.bat
 ```
 
 ---
@@ -89,5 +89,5 @@ dotnet build StoreGuard.sln -c Release
 python -m pytest tests/ai_engine_tests -q
 
 # C# .NET 8 unit & WPF layout/overflow tests (26 tests)
-dotnet test StoreGuard.sln -c Release
+dotnet test Wardex.sln -c Release
 ```

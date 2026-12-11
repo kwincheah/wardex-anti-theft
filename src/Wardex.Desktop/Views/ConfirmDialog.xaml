@@ -1,0 +1,32 @@
+﻿<Window x:Class="Wardex.Desktop.Views.ConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Confirm Action — Wardex" Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        Background="{DynamicResource AppBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        Icon="pack://application:,,,/Wardex.Desktop;component/Assets/wardex.ico">
+    <Border Margin="16" Background="{DynamicResource PanelBgBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                <Border x:Name="IconBadge" Width="40" Height="40" CornerRadius="8"
+                        Background="{DynamicResource DangerTintBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="1" Margin="0,0,12,0">
+                    <Path x:Name="IconGlyph" Data="M 10 2 L 19 18 H 1 Z M 10 8 V 13 M 10 15.2 V 16"
+                          Stroke="{DynamicResource DangerTextBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="TitleText" Text="Confirm Action" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <TextBlock x:Name="MessageText" Text="" FontSize="12" LineHeight="18" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,20"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource BaseButtonStyle}" MinWidth="92" Margin="0,0,8,0" Click="Cancel_Click"/>
+                <Button x:Name="ConfirmButton" Content="Confirm" IsDefault="True" Style="{StaticResource DangerButtonStyle}" MinWidth="124" Click="Confirm_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
+

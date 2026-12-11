@@ -225,6 +225,8 @@ class LocalizedShelfDeltaTracker:
         now: float,
         shelf_rects: Sequence[PixelRect],
         track_inputs: Sequence[Dict[str, Any]],
+        *,
+        shelf_polys: Optional[Sequence[Optional[np.ndarray]]] = None,
     ) -> Dict[int, Dict[str, Any]]:
         results: Dict[int, Dict[str, Any]] = {}
         if frame_bgr is None or frame_bgr.size == 0 or not shelf_rects:
@@ -275,6 +277,12 @@ class LocalizedShelfDeltaTracker:
                 continue
             s_state = self._ensure_shelf(s_idx, s_rect)
             occ = self._build_occupancy_mask(s_rect, person_boxes, all_wrists)
+            s_poly = shelf_polys[s_idx] if (shelf_polys is not None and s_idx < len(shelf_polys)) else None
+            if s_poly is not None and len(s_poly) >= 3:
+                poly_mask = np.ones((sh, sw), dtype=np.uint8)
+                local_poly = (s_poly - np.array([[sx, sy]], dtype=np.int32)).reshape(-1, 1, 2)
+                cv2.fillPoly(poly_mask, [local_poly], 0)
+                occ = np.maximum(occ, poly_mask)
             self._update_shelf_bg(s_state, cur_patch, occ, now)
             shelf_cur_grays[s_idx] = cur_patch
             shelf_occ_masks[s_idx] = occ

@@ -136,7 +136,10 @@ def test_vlm_multiframe_json_mode_concurrency_and_four_fact_gate(tmp_path):
             tag = "job_3"
         return {"behavior_category": "regular_browsing", "confidence_score": 0.1, "job_tag": tag}
 
-    with patch("ai_engine.vlm.vlm_worker.call_cloud_vlm", side_effect=slow_call):
+    with (
+        patch("ai_engine.vlm.vlm_worker.build_vlm_prompts", side_effect=lambda c: ("sys", str(c.get("camera_name") or ""))),
+        patch("ai_engine.vlm.vlm_worker.call_cloud_vlm", side_effect=slow_call),
+    ):
         worker = VlmWorker(VlmConfig(provider="dry_run"), on_verdict=on_ok, on_error=lambda *_: None, max_concurrent=4)
         try:
             worker.submit({"camera_id": "cam_01", "camera_name": "Tag_1a", "track_id": 1}, frame, [])
@@ -173,7 +176,7 @@ def test_vlm_multiframe_json_mode_concurrency_and_four_fact_gate(tmp_path):
             assert len(emitted) == 0
 
             # Confirmed theft -> ALERT emitted
-            orch._handle_vlm_verdict(cand, {"behavior_category": "high_risk_concealment_attempt", "confidence_score": 0.91, "visible_destination": "personal_bag_or_clothing", "item_removed_from_shelf": "yes", "justification": "Concealed into backpack."}, frame, [])
+            orch._handle_vlm_verdict(cand, {"behavior_category": "high_risk_concealment_attempt", "confidence_score": 0.91, "object_seen_in_hand": "snack box", "visible_destination": "personal_bag_or_clothing", "item_removed_from_shelf": "yes", "justification": "Concealed into backpack."}, frame, [])
             assert len(emitted) == 1 and emitted[0][0] == "ALERT"
     finally:
         orch.stop()
@@ -322,10 +325,10 @@ def test_orchestrator_cross_cam_reference_sheet_and_carried_openly_hook(tmp_path
         # 3. Cam2 (no shelf ROI) sees shopper tid=51 show open hands then stuff into backpack -> Path B prepends ref sheet
         state_pose["bags"] = [{"Class": "backpack", "Box": [320, 160, 60, 85]}]
         for i in range(5):
-            state_pose["tracks"] = [{"track_id": 51, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 170))}]
+            state_pose["tracks"] = [{"track_id": 51, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 246))}]
             orch.process_single_frame("cam2", make_frame(i * 3), 20.0 + i * 0.25, ring_frames=[])
 
-        for i in range(5, 16):
+        for i in range(5, 24):
             state_pose["tracks"] = [{"track_id": 51, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (345, 195))}]
             orch.process_single_frame("cam2", make_frame(15 + i * 2), 20.0 + i * 0.25, ring_frames=[])
             if submitted:
@@ -339,10 +342,13 @@ def test_orchestrator_cross_cam_reference_sheet_and_carried_openly_hook(tmp_path
         sheet_img = cv2.imdecode(np.frombuffer(cand2["sequence_frames"][0], dtype=np.uint8), cv2.IMREAD_COLOR)
         assert sheet_img is not None and sheet_img.shape[0] >= 200
 
+        from ai_engine.vlm.prompt_builder import USER_PROMPT
         sys_p, usr_p = build_vlm_prompts(cand2)
-        assert "RECENT STORE PICKUPS" in sys_p
-        assert "RECENT STORE PICKUPS reference sheet" in usr_p
-        assert "shelf_free_tuck" in usr_p
+        assert "hand_target_area" in sys_p
+        assert usr_p == USER_PROMPT
+        assert "Aisle" not in usr_p
+        assert "shelf_free_tuck" not in usr_p
+        assert "Trigger Path:" not in usr_p
     finally:
         orch.stop()
 
@@ -662,31 +668,40 @@ def test_gemini_native_video_mp4_upload_and_custom_base_url_fallback():
 
 
 def test_prompt_builder_neutral_delta_and_chain_of_evidence():
-    from ai_engine.vlm.prompt_builder import SYSTEM_PROMPT, build_vlm_prompts
+    from ai_engine.vlm.prompt_builder import SYSTEM_PROMPT, USER_PROMPT, build_vlm_prompts
 
     assert "object_seen_in_hand" in SYSTEM_PROMPT
-    assert "action_near_bag_or_pocket" in SYSTEM_PROMPT
+    assert "hand_target_area" in SYSTEM_PROMPT
     assert "concealment probability" in SYSTEM_PROMPT.lower()
     assert "skeptical" not in SYSTEM_PROMPT.lower()
+    assert "Review this ~10-second CCTV clip for shoplifting or concealment." in USER_PROMPT
 
-    _, usr_unverified = build_vlm_prompts({
+    sys_blind, usr_blind = build_vlm_prompts({
         "camera_id": "cam_01",
-        "trigger_mode": "shelf_reach_and_delta",
-        "shelf_delta_status": "unchanged",
-        "shelf_delta_score": 0.0,
-        "sequence_frames": [b"a", b"b"],
-    })
-    assert "unchanged (score=0.00)" not in usr_unverified
-    assert "unverified" in usr_unverified
-
-    _, usr_confirmed = build_vlm_prompts({
-        "camera_id": "cam_01",
-        "trigger_mode": "shelf_reach_and_delta",
+        "camera_name": "Aisle 1",
+        "zone_names": ["Snacks"],
+        "trigger_mode": "shelf_free_tuck",
         "shelf_delta_status": "confirmed",
         "shelf_delta_score": 0.42,
+        "context_vessels": ["backpack"],
+        "dwell_sec": 12.5,
         "sequence_frames": [b"a", b"b"],
     })
-    assert "confirmed (score=0.42)" in usr_confirmed
+    assert sys_blind == SYSTEM_PROMPT
+    assert usr_blind == USER_PROMPT
+    for leaked in (
+        "Trigger Path:",
+        "shelf_free_tuck",
+        "Localized Shelf Delta:",
+        "confirmed (score=0.42)",
+        "Nearby Detected Objects:",
+        "backpack",
+        "Subject Dwell",
+        "12.5s",
+        "Aisle 1",
+        "Snacks",
+    ):
+        assert leaked not in usr_blind
 
 
 def test_sequence_endpoint_preservation_on_pre_reach_and_ref_sheet(tmp_path):
@@ -784,14 +799,14 @@ def test_sequence_endpoint_preservation_on_pre_reach_and_ref_sheet(tmp_path):
 
         # Open hands -> backpack stuff -> open hands settle (many >6 samples so ref sheet thinning must preserve [RELEASE])
         for i in range(6):
-            state_pose["tracks"] = [{"track_id": 21, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 170))}]
+            state_pose["tracks"] = [{"track_id": 21, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 246))}]
             orch.process_single_frame("cam2", dark_frame, 12.0 + i * 0.30, ring_frames=[])
         for i in range(5):
             state_pose["tracks"] = [{"track_id": 21, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (345, 195))}]
             orch.process_single_frame("cam2", dark_frame, 14.0 + i * 0.30, ring_frames=[])
         # Settled frames; dispatch fires when quiescence condition completes -> release_frame captured as RELEASE endpoint
-        for i in range(6):
-            state_pose["tracks"] = [{"track_id": 21, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 170))}]
+        for i in range(10):
+            state_pose["tracks"] = [{"track_id": 21, "bbox": [260, 80, 90, 220], "keypoints": kps(305, (235, 170), (375, 246))}]
             orch.process_single_frame("cam2", release_frame, 15.6 + i * 0.30, ring_frames=[])
             if submitted:
                 break

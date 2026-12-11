@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import deque
+import inspect
 import pathlib
 import threading
 from typing import Any, Deque, Dict, List, Optional, Tuple
@@ -98,10 +99,16 @@ class CameraTracker:
         cfg_path = pathlib.Path(ultralytics.__file__).parent / "cfg" / "trackers" / "botsort.yaml"
         with open(cfg_path, "r", encoding="utf-8") as fh:
             cfg_dict = yaml.safe_load(fh) or {}
+        fps_val = max(1, int(fps))
         cfg_dict["with_reid"] = bool(enable_reid)
         cfg_dict["gmc_method"] = gmc_method
+        cfg_dict.setdefault("frame_rate", fps_val)
         cfg_obj = IterableSimpleNamespace(**cfg_dict)
-        self._tracker = BOTSORT(cfg_obj, frame_rate=max(1, int(fps)))
+        init_params = inspect.signature(BOTSORT.__init__).parameters
+        if "frame_rate" in init_params:
+            self._tracker = BOTSORT(cfg_obj, frame_rate=fps_val)
+        else:
+            self._tracker = BOTSORT(cfg_obj)
         self._tracker.encoder = _AppearanceReIDEncoder(device=device) if enable_reid else None
         self._trails: Dict[int, Deque[Tuple[int, int]]] = {}
 

@@ -17,12 +17,14 @@ def ensure_apex_vision_loaded() -> Any:
         if env_path:
             candidates.append(Path(env_path))
         here = Path(__file__).resolve()
+        # Priority 1: bundled apex_vision/ inside the packaged Wardex app root
+        candidates.append(here.parent.parent)
         for parent in here.parents:
             for folder_name in ("ApexVision", "ApexiVison", "vision-studio", "VMClone"):
                 candidates.append(parent / folder_name)
                 candidates.append(parent.parent / folder_name)
         for cand in candidates:
-            if (cand / "apex_vision" / "__init__.py").is_file():
+            if (cand / "apex_vision" / "sdk" / "__init__.py").is_file() or (cand / "apex_vision" / "__init__.py").is_file():
                 s = str(cand)
                 if s not in sys.path:
                     sys.path.insert(0, s)

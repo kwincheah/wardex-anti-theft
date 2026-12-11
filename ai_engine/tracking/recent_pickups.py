@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 
+from .reid_embedder import cosine_similarity, get_shared_reid_embedder, is_informative_crop
+
 
 def compute_upper_color_hist(crop_bgr: Optional[np.ndarray]) -> Optional[np.ndarray]:
     """Compute a normalized upper-torso HSV histogram for rush-hour tie-breaking.
@@ -83,6 +85,8 @@ class PickupEntry:
     shelf_zone: str = ""
     delta_score: float = 0.0
     upper_color_hist: Optional[np.ndarray] = None
+    reid_embedding: Optional[np.ndarray] = None
+    informative_crop: bool = False
     resolution: str = "pending"
     extra: Dict[str, Any] = field(default_factory=dict)
 
@@ -121,6 +125,7 @@ class RecentPickupsPool:
         shelf_zone: str = "",
         delta_score: float = 0.0,
         upper_color_hist: Optional[np.ndarray] = None,
+        reid_embedding: Optional[np.ndarray] = None,
         resolution: str = "pending",
         dedup_sec: float = 6.0,
     ) -> Optional[PickupEntry]:
@@ -132,6 +137,10 @@ class RecentPickupsPool:
             return None
 
         hist = upper_color_hist if upper_color_hist is not None else compute_upper_color_hist(person_crop_bgr)
+        emb = reid_embedding
+        if emb is None and person_crop_bgr is not None:
+            emb = get_shared_reid_embedder().extract_embedding(person_crop_bgr)
+        informative = is_informative_crop(person_crop_bgr)
         entry = PickupEntry(
             camera_id=str(camera_id),
             track_id=int(track_id),
@@ -140,6 +149,8 @@ class RecentPickupsPool:
             shelf_zone=str(shelf_zone or "shelf"),
             delta_score=float(delta_score),
             upper_color_hist=hist,
+            reid_embedding=emb,
+            informative_crop=informative,
             resolution=str(resolution or "pending"),
         )
 
@@ -157,6 +168,9 @@ class RecentPickupsPool:
                         entry.resolution = "carried_openly"
                     if entry.upper_color_hist is None:
                         entry.upper_color_hist = existing.upper_color_hist
+                    if entry.reid_embedding is None:
+                        entry.reid_embedding = existing.reid_embedding
+                        entry.informative_crop = existing.informative_crop
                     self._entries[idx] = entry
                     replaced = True
                     break
@@ -208,6 +222,26 @@ class RecentPickupsPool:
             items.sort(key=lambda e: e.ts, reverse=True)
             return list(items)
 
+    def has_reid_match(
+        self,
+        now_ts: float,
+        query_embedding: Optional[np.ndarray],
+        *,
+        query_informative: bool = True,
+        min_reid_sim: float = 0.58,
+        exclude_camera_track: Optional[Tuple[str, int]] = None,
+    ) -> bool:
+        """Return True if any active pickup matches ``query_embedding`` above ``min_reid_sim``."""
+        candidates = self.get_active(now_ts, exclude_camera_track=exclude_camera_track)
+        if not candidates or query_embedding is None or not query_informative:
+            return False
+        for e in candidates:
+            if e.reid_embedding is None or not e.informative_crop:
+                continue
+            if cosine_similarity(query_embedding, e.reid_embedding) >= min_reid_sim:
+                return True
+        return False
+
     def build_reference_sheet(
         self,
         now_ts: float,
@@ -215,11 +249,14 @@ class RecentPickupsPool:
         max_tiles: int = 6,
         tile_px: int = 240,
         exclude_camera_track: Optional[Tuple[str, int]] = None,
+        query_embedding: Optional[np.ndarray] = None,
+        query_informative: bool = False,
+        min_reid_sim: float = 0.0,
     ) -> Tuple[Optional[bytes], List[Dict[str, Any]]]:
         """Build a 1x2 / 2x2 / 2x3 JPEG contact sheet of recent store pickups.
 
         Returns ``(sheet_jpeg_bytes, selected_metadata_list)`` or ``(None, [])``
-        when no active pickups exist inside the 2-minute window.
+        when no active pickups exist inside the 2-minute window (or none match ReID).
         """
         now = float(now_ts)
         cap = max(1, min(6, int(max_tiles)))
@@ -227,19 +264,32 @@ class RecentPickupsPool:
         if not candidates:
             return None, []
 
+        def _entry_sim(e: PickupEntry) -> float:
+            if query_embedding is not None and e.reid_embedding is not None:
+                return cosine_similarity(query_embedding, e.reid_embedding)
+            return _hist_similarity(query_hist, e.upper_color_hist)
+
+        if min_reid_sim > 0.0 and query_embedding is not None and query_informative:
+            candidates = [
+                e for e in candidates
+                if e.informative_crop and e.reid_embedding is not None and _entry_sim(e) >= min_reid_sim
+            ]
+            if not candidates:
+                return None, []
+
         scored: List[Tuple[float, PickupEntry, float]] = []
         if len(candidates) <= cap:
             for e in candidates:
-                sim = _hist_similarity(query_hist, e.upper_color_hist)
+                sim = _entry_sim(e)
                 scored.append((e.ts, e, sim))
             scored.sort(key=lambda item: item[0], reverse=True)
         else:
-            # Rush-hour soft tie-breaker: recency + upper-torso color similarity
+            # Rush-hour soft tie-breaker: recency + ReID/upper-torso similarity
             for e in candidates:
                 age = max(0.0, now - e.ts)
                 recency = max(0.0, 1.0 - (age / self.ttl_sec))
-                sim = _hist_similarity(query_hist, e.upper_color_hist)
-                rank = 0.60 * recency + 0.40 * sim
+                sim = _entry_sim(e)
+                rank = 0.50 * recency + 0.50 * sim
                 scored.append((rank, e, sim))
             scored.sort(key=lambda item: (item[0], item[1].ts), reverse=True)
 
@@ -259,10 +309,10 @@ class RecentPickupsPool:
         cv2.line(canvas, (0, banner_h - 1), (cols * t_w, banner_h - 1), (56, 72, 96), 1)
         cv2.putText(
             canvas,
-            f"RECENT STORE PICKUPS (LAST {int(self.ttl_sec)}s) - REF SHEET",
+            f"EARLIER AISLE APPEARANCES (LAST {int(self.ttl_sec)}s) - UNVERIFIED",
             (10, 19),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.48,
+            0.46,
             (240, 244, 248),
             1,
             cv2.LINE_AA,
@@ -290,14 +340,12 @@ class RecentPickupsPool:
                 canvas[py : py + nh, px : px + nw] = resized
 
             # Top label bar per tile
-            is_open = entry.resolution == "carried_openly"
-            strip_bg = (22, 85, 58) if is_open else (34, 42, 56)
+            strip_bg = (34, 42, 56)
             cv2.rectangle(canvas, (x0, y0), (x0 + t_w - 1, y0 + label_h), strip_bg, -1)
 
             age_s = max(0, int(round(now - entry.ts)))
             zone_short = (entry.shelf_zone or "shelf")[:14]
-            tag = " OPEN" if is_open else ""
-            label_text = f"#{idx + 1} {entry.camera_id} | {age_s}s ago | {zone_short}{tag}"
+            label_text = f"#{idx + 1} {entry.camera_id} | {age_s}s ago | {zone_short}"
             cv2.putText(
                 canvas,
                 label_text[:40],
@@ -319,6 +367,7 @@ class RecentPickupsPool:
                 "delta_score": round(entry.delta_score, 3),
                 "resolution": entry.resolution,
                 "color_sim": round(sim, 3),
+                "reid_sim": round(sim, 3),
             })
 
         ok, out_buf = cv2.imencode(".jpg", canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 85])

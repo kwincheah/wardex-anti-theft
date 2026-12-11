@@ -1,4 +1,4 @@
-"""FastAPI REST & WebSocket API router for StoreGuard AI Engine."""
+"""FastAPI REST & WebSocket API router for Wardex AI Engine."""
 from __future__ import annotations
 
 import asyncio
@@ -136,6 +136,17 @@ def build_router(
             media_type="multipart/x-mixed-replace; boundary=frame",
             headers={"Cache-Control": "no-store"},
         )
+
+    @router.get("/cameras/{camera_id}/tracks")
+    def camera_tracks(camera_id: str):
+        orch = get_orchestrator()
+        fn = getattr(orch, "get_latest_telemetry", None)
+        if not callable(fn):
+            raise HTTPException(status_code=501, detail="Telemetry endpoint not supported")
+        data = fn(camera_id)
+        if data is None:
+            raise HTTPException(status_code=404, detail=f"Unknown camera '{camera_id}'")
+        return data
 
     @router.put("/cameras/{camera_id}/zones")
     def update_zones(camera_id: str, body: ZonesUpdateRequest):

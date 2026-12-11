@@ -1,13 +1,13 @@
-# StoreGuard 1.0.0-beta.1
+# Wardex 1.0.0-beta.1
 
-Initial public beta release of **StoreGuard** — a multi-stream CCTV retail theft detection system pairing a **C# .NET 8 WPF counter & owner desktop application** (`StoreGuard.Desktop`) with a **headless Python multi-stream AI engine** (`ai_engine/`) powered natively by the **Apex Vision SDK Runtime** (`apex_vision.sdk.ApexRuntimeEngine`).
+Initial public beta release of **Wardex** — a multi-stream CCTV retail theft detection system pairing a **C# .NET 8 WPF counter & owner desktop application** (`Wardex.Desktop`) with a **headless Python multi-stream AI engine** (`ai_engine/`) powered natively by the **Apex Vision SDK Runtime** (`apex_vision.sdk.ApexRuntimeEngine`).
 
 ---
 
 ## Highlights in `v1.0.0-beta.1`
 
 ### 1. Apex Vision SDK Core Multi-Stream Execution
-- Every camera stream executes as an independent `<ApexFlow>` procedure (`Image Source → ROI Zone Manager → Motion Gate → YOLO Pose → Context Object Detector → BoT-SORT Tracker → Behavior Gate → Async Cloud/Local VLM`) backed by `runtime_data/storeguard.apex`.
+- Every camera stream executes as an independent `<ApexFlow>` procedure (`Image Source → ROI Zone Manager → Motion Gate → YOLO Pose → Context Object Detector → BoT-SORT Tracker → Behavior Gate → Async Cloud/Local VLM`) backed by `runtime_data/wardex.apex`.
 - **Cross-Camera Dynamic ONNX Micro-Batching**: Shares `models/yolo11n-pose.onnx` (17-keypoint pose) and `models/yolo11n.onnx` (person + bag/container context) across all camera workers via `SharedModelRegistry` and `DynamicBatchScheduler`.
 
 ### 2. Per-Layer Live Grid Overlays & TrueType Pill Badges
@@ -27,16 +27,16 @@ Initial public beta release of **StoreGuard** — a multi-stream CCTV retail the
   - Interactive **ROI Canvas Editor** for drawing/resizing normalized `Shelf` and `Aisle` zones on live camera snapshots.
   - **Uniview (UNV) NVR Batch Channel Generator** (`s0` main stream / `s1` sub-stream).
   - **Compute, VLM & Alerts**: Hot-switch CPU/GPU execution, test VLM connection, and configure Telegram Bot notifications.
-  - **Embedded Apex Flow Editor**: Inspect and edit per-module parameters in `storeguard.apex` with bidirectional XML sync.
+  - **Embedded Apex Flow Editor**: Inspect and edit per-module parameters in `wardex.apex` with bidirectional XML sync.
 
 ---
 
 ## Quick Start (Windows x64 Release Bundle)
 
-1. Download and extract **`StoreGuard-v1.0.0-beta.1-Windows-x64.zip`** alongside a sibling **`ApexVision`** folder (or set `APEX_VISION_PATH` to your `ApexVision` clone).
+1. Download and extract **`Wardex-v1.0.0-beta.1-Windows-x64.zip`** alongside a sibling **`ApexVision`** folder (or set `APEX_VISION_PATH` to your `ApexVision` clone).
 2. Install Python runtime dependencies:
    ```powershell
    pip install -r requirements.txt
    ```
 3. Copy `runtime_data\cameras.example.json` to `runtime_data\cameras.json` (or configure cameras directly in **Admin Settings**, default PIN: `1234`).
-4. Double-click **`Launch_StoreGuard.bat`** (or run `StoreGuard.Desktop.exe`).
+4. Double-click **`Launch_Wardex.bat`** (or run `Wardex.Desktop.exe`).

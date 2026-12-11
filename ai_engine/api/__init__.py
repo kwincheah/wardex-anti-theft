@@ -1,1 +1,1 @@
-"""FastAPI REST & WebSocket IPC server for StoreGuard."""
+"""FastAPI REST & WebSocket IPC server for Wardex."""

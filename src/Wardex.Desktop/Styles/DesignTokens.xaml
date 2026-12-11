@@ -1,0 +1,94 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Wardex Dark Design Tokens — Linear-inspired, high-density, flat.
+
+        Rules encoded here:
+          * Four-step neutral ladder + 1px hairlines for hierarchy — no shadows, no gradients,
+            no blurs, no glows anywhere in the UI.
+          * Ink hierarchy is warm off-white -> muted gray; never pure #FFFFFF body text.
+          * A single chromatic accent (#5E6AD2) is reserved for primary actions, active toggles
+            and focused inputs. Semantic colors are data/badge only, always as low-opacity tints.
+    -->
+
+    <!-- ==================== Neutral Ladder (Canvas -> Surface 3) ==================== -->
+    <SolidColorBrush x:Key="AppBgBrush" Color="#08090A"/>           <!-- Canvas -->
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#0F1011"/>       <!-- Surface 1: rails, top bar, section headers -->
+    <SolidColorBrush x:Key="PanelBgBrush" Color="#141516"/>         <!-- Surface 2: cards, modals, settings sections -->
+    <SolidColorBrush x:Key="CardBgBrush" Color="#191A1B"/>          <!-- Surface 3: chips, dropdowns, active tabs -->
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#191A1B"/>       <!-- Surface 3: hover fill -->
+    <SolidColorBrush x:Key="InputBgBrush" Color="#141516"/>         <!-- Surface 2: form fields -->
+    <SolidColorBrush x:Key="MediaBgBrush" Color="#08090A"/>         <!-- Video letterbox -->
+    <SolidColorBrush x:Key="AltRowBgBrush" Color="#0F1011"/>        <!-- Zebra / secondary rows -->
+    <SolidColorBrush x:Key="ScrimBrush" Color="#CC08090A"/>         <!-- Flat overlay on video frames -->
+
+    <!-- ==================== 1px Hairlines ==================== -->
+    <SolidColorBrush x:Key="SubtleBorderBrush" Color="#23252A"/>    <!-- Default border / divider -->
+    <SolidColorBrush x:Key="StrongBorderBrush" Color="#34343A"/>    <!-- Hover + active border -->
+    <SolidColorBrush x:Key="FocusBorderBrush" Color="#5E69D1"/>     <!-- Focus ring + active rail -->
+
+    <!-- ==================== Scrollbars ==================== -->
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="#0F1011"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#34343A"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#4A4C52"/>
+
+    <!-- ==================== Ink Hierarchy ==================== -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F7F8F8"/>     <!-- Headings, labels, values -->
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D0D6E0"/>   <!-- Descriptions, secondary lines -->
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#8A8F98"/>       <!-- Field labels, metadata, icons -->
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="#62666D"/>    <!-- Disabled, timestamps -->
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnOkActionBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnDangerActionBrush" Color="#FFFFFF"/>
+
+    <!-- ==================== Neutral Button ==================== -->
+    <SolidColorBrush x:Key="ButtonBgBrush" Color="#191A1B"/>
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="#23252A"/>
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="#141516"/>
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#34343A"/>
+    <SolidColorBrush x:Key="ButtonFgBrush" Color="#F7F8F8"/>
+
+    <!-- ==================== Primary Accent (#5E6AD2) — actions, toggles, focus only ==================== -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#5E6AD2"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#828FFF"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#4C56B8"/>
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#A5ADF7"/>
+    <SolidColorBrush x:Key="PrimaryTintBrush" Color="#1A1C2A"/>     <!-- ~14% accent over Surface 2 -->
+    <SolidColorBrush x:Key="PrimaryBorderBrush" Color="#3B4284"/>   <!-- ~40% accent hairline -->
+
+    <!-- ==================== Semantic: OK / Active / Online ==================== -->
+    <SolidColorBrush x:Key="OkBrush" Color="#27A644"/>
+    <SolidColorBrush x:Key="OkActionBrush" Color="#1F7A35"/>
+    <SolidColorBrush x:Key="OkHoverBrush" Color="#248C3D"/>
+    <SolidColorBrush x:Key="OkPressedBrush" Color="#185E29"/>
+    <SolidColorBrush x:Key="OkTextBrush" Color="#4CC46A"/>
+    <SolidColorBrush x:Key="OkTintBrush" Color="#14261A"/>
+    <SolidColorBrush x:Key="OkBorderBrush" Color="#23522E"/>
+
+    <!-- ==================== Semantic: Warning / Escalated / Review ==================== -->
+    <SolidColorBrush x:Key="WarnBrush" Color="#E8A838"/>
+    <SolidColorBrush x:Key="WarnTextBrush" Color="#EFB95C"/>
+    <SolidColorBrush x:Key="WarnTintBrush" Color="#2A2214"/>
+    <SolidColorBrush x:Key="WarnBorderBrush" Color="#5A4520"/>
+
+    <!-- ==================== Semantic: Critical / Alert / Error ==================== -->
+    <SolidColorBrush x:Key="DangerBrush" Color="#EF4444"/>
+    <SolidColorBrush x:Key="DangerActionBrush" Color="#A83232"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#BF3A3A"/>
+    <SolidColorBrush x:Key="DangerPressedBrush" Color="#8A2A2A"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#F26D6D"/>
+    <SolidColorBrush x:Key="DangerTintBrush" Color="#2A1517"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#5E2A2C"/>
+
+    <!-- ==================== ROI Zone Role Colors (match engine-drawn overlay colors) ==================== -->
+    <SolidColorBrush x:Key="ShelfBrush" Color="#FF8C00"/>
+    <SolidColorBrush x:Key="AisleBrush" Color="#FFC319"/>
+
+    <!-- ==================== Live overlay layer colors (data encoding, mirrors ai_engine draws) ==================== -->
+    <SolidColorBrush x:Key="OverlayShelfBrush" Color="#FF8C00"/>
+    <SolidColorBrush x:Key="OverlayAisleBrush" Color="#FFC319"/>
+    <SolidColorBrush x:Key="OverlayPoseBrush" Color="#78F582"/>
+    <SolidColorBrush x:Key="OverlayTrackBrush" Color="#10B981"/>
+    <SolidColorBrush x:Key="OverlayBagsBrush" Color="#EB50DC"/>
+    <SolidColorBrush x:Key="OverlayMotionBrush" Color="#23D2EB"/>
+</ResourceDictionary>

@@ -96,15 +96,14 @@ def build_2x3_grid(track_state: Dict[str, Any], fallback_overview_bgr: np.ndarra
     if ov is None:
         ov = fallback_overview_bgr
 
-    tiles = [_fit_tile(ov, tile_px, f"1. AISLE OVERVIEW | ID:{track_state['id']}", (0, 220, 255))]
+    tiles = [_fit_tile(ov, tile_px, "1. AISLE OVERVIEW", (210, 225, 240))]
     t0 = samples[idxs[0]][0]
     for k, si in enumerate(idxs[:5], start=2):
-        ts, jpg, phase = samples[si]
+        ts, jpg, _phase = samples[si]
         crop = _decode_jpg(jpg)
         if crop is None:
             crop = ov
-        color = (0, 140, 255) if phase in ("REACH", "TUCK", "BLADED", "CROUCH") else (120, 235, 160)
-        tiles.append(_fit_tile(crop, tile_px, f"{k}. t+{max(0.0, ts - t0):.1f}s [{phase}]", color))
+        tiles.append(_fit_tile(crop, tile_px, f"{k}. t+{max(0.0, ts - t0):.1f}s", (210, 225, 240)))
 
     return np.vstack([np.hstack(tiles[:3]), np.hstack(tiles[3:6])])
 

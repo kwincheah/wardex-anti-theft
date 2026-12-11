@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Version>1.0.0-beta.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Wardex.Desktop</RootNamespace>
+    <AssemblyName>Wardex.Desktop</AssemblyName>
+    <StartupObject>Wardex.Desktop.Program</StartupObject>
+    <ApplicationIcon>Assets\wardex.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Assets\Icon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Wardex.Core\Wardex.Core.csproj" />
+    <ProjectReference Include="..\Wardex.Infrastructure\Wardex.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.9.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Velopack" Version="0.0.1298" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.21" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\alert_chime.wav">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Brand assets referenced through pack URIs (window icon + in-app logo). -->
+    <Resource Include="Assets\Icon.ico" />
+    <Resource Include="Assets\wardex.ico" />
+    <Resource Include="Assets\wardex-mark.png" />
+    <Resource Include="Assets\wardex-logo.png" />
+  </ItemGroup>
+</Project>
