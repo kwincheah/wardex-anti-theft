@@ -1,8 +1,10 @@
-# Wardex — Multi-Stream CCTV Retail Theft Detection System
+# Wardex — Production-Ready Multi-Stream CCTV Retail Theft Detection System
+
+> **Status: Production-Ready** — Renamed from StoreGuard to **Wardex** with full multi-camera RTSP support, Stage 1.5 Decision Gate pre-filtering, uniform-FPS high-resolution evidence clips, and a pre-warmed WPF desktop triage console.
 
 Wardex pairs a **headless Python multi-stream AI engine** (`ai_engine/`, powered natively by the **Apex Vision SDK Runtime** `ApexRuntimeEngine`) with a **C# .NET 8 WPF counter & owner desktop application** (`Wardex.Desktop`).
 
-Each camera stream executes as an independent `<ApexFlow>` procedure (`Image Source → ROI Zone Manager → Motion Gate → YOLO Pose → Context Object Detector → BoT-SORT Tracker → Behavior Gate → Async Cloud/Local VLM`) with cross-camera dynamic ONNX micro-batching and 10-second MP4 evidence clip recording.
+Each camera stream executes as an independent `<ApexFlow>` procedure (`Image Source → ROI Zone Manager → Motion Gate → YOLO Pose → Context Object Detector → BoT-SORT Tracker → Behavior Gate → Decision Gate → Async Cloud/Local VLM`) with cross-camera dynamic ONNX micro-batching and MP4 evidence clip recording.
 
 ---
 
